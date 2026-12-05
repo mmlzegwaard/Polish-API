@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Statistieken</title>
+    <script src="database.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 2rem;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        h1 {
+            color: #2E86AB;
+            font-size: 2rem;
+        }
+        .back-btn {
+            display: inline-block;
+            background: #f0f0f0;
+            color: #333;
+            padding: 0.75rem 1.5rem;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+        .back-btn:hover {
+            background: #e0e0e0;
+        }
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: linear-gradient(135deg, #2E86AB 0%, #A23B72 100%);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .btn.danger {
+            background: linear-gradient(135deg, #d32f2f 0%, #c62828 100%);
+        }
+        .btn.secondary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .stat-box h3 {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+        .stat-box .value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        .stat-box .unit {
+            font-size: 0.85rem;
+            opacity: 0.8;
+        }
+        .info-section {
+            background: #f5f5f5;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            border-left: 4px solid #2E86AB;
+        }
+        .info-section h3 {
+            color: #2E86AB;
+            margin-bottom: 1rem;
+        }
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .info-table th,
+        .info-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .info-table th {
+            background: #e0e0e0;
+            font-weight: 600;
+            color: #333;
+        }
+        .info-table tr:hover {
+            background: #f0f0f0;
+        }
+        .chart-container {
+            background: #f9f9f9;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            border: 2px solid #e0e0e0;
+        }
+        .footer {
+            text-align: center;
+            color: #999;
+            font-size: 0.9rem;
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e0e0e0;
+        }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #155724;
+            display: none;
+        }
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #c33;
+            display: none;
+        }
+        .database-info {
+            background: #e8f4f8;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            border-left: 4px solid #2E86AB;
+        }
+        .database-info h4 {
+            color: #2E86AB;
+            margin-bottom: 1rem;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #ddd;
+        }
+        .info-row:last-child {
+            border-bottom: none;
+        }
+        .info-row strong {
+            color: #2E86AB;
+        }
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            .controls {
+                flex-direction: column;
+            }
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💾 Database Statistieken</h1>
+            <a href="index.html" class="back-btn">← Terug naar Home</a>
+        </div>
+
+        <div class="success" id="successMsg"></div>
+        <div class="error" id="errorMsg"></div>
+
+        <div class="controls">
+            <button class="btn" onclick="refreshStatistics()">🔄 Vernieuwen</button>
+            <button class="btn secondary" onclick="fetchAndStoreDataWrapper()">📥 Data Ophalen & Opslaan</button>
+            <button class="btn secondary" onclick="exportDatabaseAsJSON()">💾 Export JSON</button>
+            <button class="btn secondary" onclick="exportDatabaseAsCSV()">📊 Export CSV</button>
+            <button class="btn danger" onclick="clearDatabase()">🗑️ Database Leegmaken</button>
+        </div>
+
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="database-info" id="databaseInfo">
+            <h4>📊 Database Informatie</h4>
+            <div class="info-row">
+                <span>Total Records:</span>
+                <strong id="totalRecords">-</strong>
+            </div>
+            <div class="info-row">
+                <span>Eerste Record:</span>
+                <strong id="firstRecord">-</strong>
+            </div>
+            <div class="info-row">
+                <span>Meest Recente Record:</span>
+                <strong id="lastRecord">-</strong>
+            </div>
+            <div class="info-row">
+                <span>Database Grootte:</span>
+                <strong id="dbSize">-</strong>
+            </div>
+            <div class="info-row">
+                <span>Beschikbare Ruimte:</span>
+                <strong id="availableSpace">-</strong>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h3>📈 Prijs Statistieken</h3>
+            <table class="info-table">
+                <thead>
+                    <tr>
+                        <th>Metriek</th>
+                        <th>Waarde</th>
+                        <th>EUR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Gemiddelde Prijs</td>
+                        <td id="avgPrice">-</td>
+                        <td id="avgPriceEUR">-</td>
+                    </tr>
+                    <tr>
+                        <td>Minimale Prijs</td>
+                        <td id="minPrice">-</td>
+                        <td id="minPriceEUR">-</td>
+                    </tr>
+                    <tr>
+                        <td>Maximale Prijs</td>
+                        <td id="maxPrice">-</td>
+                        <td id="maxPriceEUR">-</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="chart-container">
+            <div id="priceChart" style="width:100%;height:400px;"></div>
+        </div>
+
+        <div class="chart-container">
+            <div id="timelineChart" style="width:100%;height:400px;"></div>
+        </div>
+
+        <div class="footer">
+            <p>Last Updated: <span id="lastUpdate">-</span></p>
+        </div>
+    </div>
+
+    <script>
+        const EUR_RATE = 4.30;
+
+        async function refreshStatistics() {
+            if (!energyDB) {
+                showError('Database niet geïnistialiseerd');
+                return;
+            }
+
+            try {
+                const count = await energyDB.getRecordCount();
+                const stats = await energyDB.getStatistics();
+                const size = await energyDB.getSize();
+
+                // Update stat boxes
+                const statsGrid = document.getElementById('statsGrid');
+                statsGrid.innerHTML = `
+                    <div class="stat-box">
+                        <h3>📊 Total Records</h3>
+                        <div class="value">${count}</div>
+                        <div class="unit">regels in database</div>
+                    </div>
+                    <div class="stat-box">
+                        <h3>💰 Gem. Prijs</h3>
+                        <div class="value">${stats.averagePrice} PLN</div>
+                        <div class="unit">€ ${(stats.averagePrice / EUR_RATE).toFixed(2)}</div>
+                    </div>
+                    <div class="stat-box">
+                        <h3>📉 Min. Prijs</h3>
+                        <div class="value">${stats.minPrice} PLN</div>
+                        <div class="unit">€ ${(stats.minPrice / EUR_RATE).toFixed(2)}</div>
+                    </div>
+                    <div class="stat-box">
+                        <h3>📈 Max. Prijs</h3>
+                        <div class="value">${stats.maxPrice} PLN</div>
+                        <div class="unit">€ ${(stats.maxPrice / EUR_RATE).toFixed(2)}</div>
+                    </div>
+                `;
+
+                // Update database info
+                document.getElementById('totalRecords').textContent = count;
+                document.getElementById('firstRecord').textContent = stats.oldestTime || '-';
+                document.getElementById('lastRecord').textContent = stats.newestTime || '-';
+
+                // Update price table
+                document.getElementById('avgPrice').textContent = `${stats.averagePrice} PLN`;
+                document.getElementById('avgPriceEUR').textContent = `€ ${(stats.averagePrice / EUR_RATE).toFixed(2)}`;
+                document.getElementById('minPrice').textContent = `${stats.minPrice} PLN`;
+                document.getElementById('minPriceEUR').textContent = `€ ${(stats.minPrice / EUR_RATE).toFixed(2)}`;
+                document.getElementById('maxPrice').textContent = `${stats.maxPrice} PLN`;
+                document.getElementById('maxPriceEUR').textContent = `€ ${(stats.maxPrice / EUR_RATE).toFixed(2)}`;
+
+                // Update size info
+                if (size) {
+                    const usedMB = (size.usage / 1024 / 1024).toFixed(2);
+                    const quotaMB = (size.quota / 1024 / 1024).toFixed(2);
+                    document.getElementById('dbSize').textContent = `${usedMB} MB`;
+                    document.getElementById('availableSpace').textContent = `${quotaMB} MB`;
+                }
+
+                // Update charts
+                updateCharts();
+
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleString('nl-NL');
+            } catch (error) {
+                showError(`Fout bij statistieken: ${error.message}`);
+            }
+        }
+
+        async function updateCharts() {
+            try {
+                const records = await energyDB.getLatestRecords(50);
+                
+                if (records.length === 0) {
+                    return;
+                }
+
+                records.reverse();
+                const times = records.map(r => r.dtime || 'N/A');
+                const prices = records.map(r => parseFloat(r.rce_pln || 0));
+
+                // Price trend chart
+                const trace1 = {
+                    x: times,
+                    y: prices,
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    name: 'Prijs',
+                    line: { color: '#2E86AB', width: 2 },
+                    marker: { size: 5 }
+                };
+
+                const layout1 = {
+                    title: 'Prijzen in Database (Laatste 50 records)',
+                    xaxis: { title: 'Tijd' },
+                    yaxis: { title: 'Prijs (PLN/MWh)' },
+                    hovermode: 'x unified',
+                    plot_bgcolor: '#f9f9f9'
+                };
+
+                Plotly.newPlot('priceChart', [trace1], layout1, { responsive: true });
+
+                // Timeline chart
+                const recordsByHour = {};
+                records.forEach(r => {
+                    const hour = new Date(r.dtime).getHours();
+                    recordsByHour[hour] = (recordsByHour[hour] || 0) + 1;
+                });
+
+                const hours = Object.keys(recordsByHour).sort((a, b) => a - b);
+                const counts = hours.map(h => recordsByHour[h]);
+
+                const trace2 = {
+                    x: hours.map(h => `${h}:00`),
+                    y: counts,
+                    type: 'bar',
+                    marker: { color: '#A23B72' }
+                };
+
+                const layout2 = {
+                    title: 'Records per Uur',
+                    xaxis: { title: 'Uur van de Dag' },
+                    yaxis: { title: 'Aantal Records' },
+                    plot_bgcolor: '#f9f9f9'
+                };
+
+                Plotly.newPlot('timelineChart', [trace2], layout2, { responsive: true });
+
+            } catch (error) {
+                console.error('Chart update error:', error);
+            }
+        }
+
+        async function fetchAndStoreDataWrapper() {
+            try {
+                const result = await fetchAndStoreData();
+                if (result.error) {
+                    showError(`API Fout: ${result.error}`);
+                } else {
+                    showSuccess(`✅ ${result.added} nieuwe records toegevoegd! Total: ${result.total}`);
+                    setTimeout(refreshStatistics, 1000);
+                }
+            } catch (error) {
+                showError(`Fout: ${error.message}`);
+            }
+        }
+
+        async function clearDatabase() {
+            if (confirm('Weet je zeker dat je de database wilt leegmaken? Dit kan niet ongedaan gemaakt worden.')) {
+                try {
+                    await energyDB.clearAll();
+                    showSuccess('✅ Database leeggemaakt!');
+                    setTimeout(refreshStatistics, 1000);
+                } catch (error) {
+                    showError(`Fout bij leegmaken: ${error.message}`);
+                }
+            }
+        }
+
+        function showSuccess(msg) {
+            const el = document.getElementById('successMsg');
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 5000);
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('errorMsg');
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 5000);
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                if (energyDB) {
+                    refreshStatistics();
+                } else {
+                    showError('Database niet geïnistialiseerd');
+                }
+            }, 500);
+        });
+    </script>
+</body>
+</html>

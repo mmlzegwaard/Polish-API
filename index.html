@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PSE API</title>
+    <script src="database.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 3rem;
+            max-width: 600px;
+            text-align: center;
+        }
+        h1 {
+            color: #2E86AB;
+            margin-bottom: 1rem;
+            font-size: 2.5rem;
+        }
+        .logo {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        p {
+            color: #666;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+        .link-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #2E86AB 0%, #A23B72 100%);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin: 0.5rem;
+        }
+        .link-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        .secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        .secondary:hover {
+            background: #e0e0e0;
+        }
+        .info {
+            background: #f5f5f5;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-top: 2rem;
+            text-align: left;
+        }
+        .info h3 {
+            color: #2E86AB;
+            margin-bottom: 1rem;
+        }
+        .info ul {
+            list-style: none;
+            padding: 0;
+        }
+        .info li {
+            padding: 0.5rem 0;
+            color: #666;
+            border-bottom: 1px solid #ddd;
+        }
+        .info li:last-child {
+            border-bottom: none;
+        }
+        .datetime-display {
+            background: linear-gradient(135deg, #2E86AB 0%, #A23B72 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        .datetime-display .date {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .datetime-display .time {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        .timeline {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #f9f9f9;
+            border-radius: 10px;
+            border-left: 5px solid #2E86AB;
+        }
+        .timeline h4 {
+            color: #2E86AB;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+        .timeline-item {
+            padding: 0.8rem;
+            margin-bottom: 0.8rem;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            padding-left: 1rem;
+        }
+        .timeline-item.today {
+            background: #E8F4F8;
+            border-left-color: #2E86AB;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(46, 134, 171, 0.2);
+        }
+        .day-progressbar {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background: #f9f9f9;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+        }
+        .day-progressbar h4 {
+            color: #2E86AB;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            text-align: left;
+        }
+        .hours-container {
+            display: flex;
+            gap: 2px;
+            margin-bottom: 1rem;
+            background: white;
+            padding: 0.8rem;
+            border-radius: 8px;
+        }
+        .hour-block {
+            flex: 1;
+            height: 30px;
+            background: #e8e8e8;
+            border-radius: 4px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+        .hour-block:hover {
+            height: 40px;
+        }
+        .hour-block.past {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: bold;
+        }
+        .hour-block.current {
+            background: linear-gradient(135deg, #2E86AB 0%, #A23B72 100%);
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(46, 134, 171, 0.6);
+            height: 50px;
+            font-size: 0.75rem;
+        }
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            text-align: left;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        .progress-info strong {
+            color: #2E86AB;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">⚡</div>
+        <h1>PSE API</h1>
+        <p>Pools elektriciteitsmarkt gegevens in realtime</p>
+        
+        <div class="datetime-display">
+            <div class="date" id="currentDate"></div>
+            <div class="time" id="currentTime"></div>
+        </div>
+        
+        <a href="https://api.raporty.pse.pl" class="link-btn" target="_blank">
+            📊 Naar PSE API
+        </a>
+        <a href="pse_electricity_prices.html" class="link-btn secondary">
+            📈 Naar Dashboard
+        </a>
+        <a href="pse_price_forecast.html" class="link-btn secondary">
+            🔮 Naar Prijs Forecast (PLN)
+        </a>
+        <a href="pse_price_forecast_eur.html" class="link-btn secondary">
+            💶 Naar Prijs Forecast (EUR)
+        </a>
+        <a href="database_stats.html" class="link-btn secondary">
+            💾 Database Statistieken
+        </a>
+        
+        <a href="ems.html" class="link-btn secondary">
+            ⚡ EMS - Energiebeheer Systeem
+        </a>
+        
+        <a href="ems2.html" class="link-btn secondary">
+            ⚡ EMS 2 - Weer Simulatie
+        </a>
+        
+        <div class="timeline">
+            <h4>📅 Vandaag in de tijdlijn</h4>
+            <div class="timeline-item today">
+                <div id="todayHighlight"></div>
+            </div>
+        </div>
+
+        <div class="day-progressbar">
+            <h4>🕐 Voortgang van vandaag (24-uurs)</h4>
+            <div class="hours-container" id="hoursContainer"></div>
+            <div class="progress-info">
+                <div><strong id="elapsedHours">0</strong> uren voorbij</div>
+                <div><strong id="remainingHours">24</strong> uren resterend</div>
+                <div><strong id="percentageProgress">0%</strong> gereed</div>
+            </div>
+        </div>
+        
+        <div class="info">
+            <h3>📌 Beschikbare Endpoints</h3>
+            <ul>
+                <li><strong>RCE-PLN:</strong> https://api.raporty.pse.pl/api/rce-pln</li>
+                <li><strong>Elektriciteitsmarkt prijzen</strong> in 15-minuten intervallen</li>
+                <li><strong>Realtime data</strong> van Polskie Sieci Elektroenergetyczne (PSE)</li>
+                <li><strong>Historische data</strong> tot meerdere weken terug</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        function initializeHourBlocks() {
+            const container = document.getElementById('hoursContainer');
+            container.innerHTML = '';
+            for (let i = 0; i < 24; i++) {
+                const block = document.createElement('div');
+                block.className = 'hour-block';
+                block.id = `hour-${i}`;
+                block.textContent = i;
+                block.title = `${i}:00 - ${i}:59`;
+                container.appendChild(block);
+            }
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            
+            // Format date in Dutch
+            const dateOptions = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                timeZone: 'Europe/Amsterdam'
+            };
+            const timeOptions = { 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit',
+                timeZone: 'Europe/Amsterdam'
+            };
+            
+            const dateFormatter = new Intl.DateTimeFormat('nl-NL', dateOptions);
+            const timeFormatter = new Intl.DateTimeFormat('nl-NL', timeOptions);
+            
+            document.getElementById('currentDate').textContent = dateFormatter.format(now);
+            document.getElementById('currentTime').textContent = timeFormatter.format(now);
+            document.getElementById('todayHighlight').textContent = `🕐 Huidige tijd: ${timeFormatter.format(now)} CET`;
+            
+            // Update hour blocks
+            const currentHour = now.getHours();
+            const currentMinute = now.getMinutes();
+            
+            for (let i = 0; i < 24; i++) {
+                const block = document.getElementById(`hour-${i}`);
+                block.className = 'hour-block';
+                
+                if (i < currentHour) {
+                    block.classList.add('past');
+                } else if (i === currentHour) {
+                    block.classList.add('current');
+                }
+            }
+            
+            // Update progress info
+            const totalMinutesElapsed = currentHour * 60 + currentMinute;
+            const percentage = Math.round((totalMinutesElapsed / (24 * 60)) * 100);
+            const remainingHours = 24 - currentHour - (currentMinute > 0 ? 1 : 0);
+            
+            document.getElementById('elapsedHours').textContent = currentHour;
+            document.getElementById('remainingHours').textContent = remainingHours;
+            document.getElementById('percentageProgress').textContent = percentage + '%';
+        }
+        
+        // Initialize on page load
+        initializeHourBlocks();
+        updateDateTime();
+        
+        // Update every second
+        setInterval(updateDateTime, 1000);
+    </script>
+</body>
+</html>

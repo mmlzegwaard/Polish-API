@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMS - Energiebeheer Systeem</title>
+    <script src="database.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+        
+        .datetime-banner {
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            margin: 15px;
+            border-radius: 8px;
+        }
+        
+        .content {
+            padding: 25px;
+        }
+        
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .stat-card h3 {
+            font-size: 0.8em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .stat-card .value {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+        
+        .stat-card .unit {
+            font-size: 0.8em;
+            opacity: 0.8;
+        }
+        
+        .controls-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .controls-section h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.1em;
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.95em;
+            color: #333;
+        }
+        
+        input[type="range"], input[type="number"], select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95em;
+        }
+        
+        input[type="range"] {
+            cursor: pointer;
+        }
+        
+        .slider-value {
+            display: inline-block;
+            margin-left: 10px;
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 2px 10px rgba(102, 126, 234, 0.3);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.5);
+        }
+        
+        button.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        button.success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .chart-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .chart-title {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .navigation {
+            text-align: center;
+            padding: 20px;
+            background: #f0f0f0;
+            border-top: 1px solid #ddd;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .nav-link {
+            padding: 8px 15px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            text-decoration: none;
+            color: #667eea;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+        
+        .nav-link:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        .success-msg {
+            background: #efe;
+            color: #3c3;
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚡ EMS - Energiebeheer Systeem</h1>
+            <p>500 kW Zonnepaneel | 1000 kWh Accu | Middelburg</p>
+        </div>
+        
+        <div class="datetime-banner" id="dateTimeBanner">
+            Vandaag: -- / -- Tijd: --:--:--
+        </div>
+        
+        <div class="content">
+            <!-- Statistieken -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <h3>☀️ Zonne-Output</h3>
+                    <div class="value" id="solarOutput">0</div>
+                    <div class="unit">kW</div>
+                </div>
+                <div class="stat-card">
+                    <h3>🔋 Accu Niveau</h3>
+                    <div class="value" id="batteryLevel">0</div>
+                    <div class="unit">%</div>
+                </div>
+                <div class="stat-card">
+                    <h3>📥 Laden</h3>
+                    <div class="value" id="charging">0</div>
+                    <div class="unit">kW</div>
+                </div>
+                <div class="stat-card">
+                    <h3>📤 Ontladen</h3>
+                    <div class="value" id="discharging">0</div>
+                    <div class="unit">kW</div>
+                </div>
+            </div>
+            
+            <!-- Simulatie Controls -->
+            <div class="controls-section">
+                <h3>⚙️ Simulatie Instellingen</h3>
+                
+                <div class="control-group">
+                    <label for="weatherSelect">Weerconditie:</label>
+                    <select id="weatherSelect" onchange="updateSimulation()">
+                        <option value="sunny">☀️ Zonnig</option>
+                        <option value="cloudy">☁️ Bewolkt</option>
+                        <option value="rainy">🌧️ Regenachtig</option>
+                        <option value="overcast">🌫️ Zwaar Bewolkt</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label for="timeSpeed">Simulatiesnelheid:</label>
+                    <div>
+                        <input type="range" id="timeSpeed" min="1" max="10" value="1" oninput="updateSimulation()">
+                        <span class="slider-value" id="timeSpeedValue">1x</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="batteryCapacity">Accu Capaciteit:</label>
+                    <div>
+                        <input type="range" id="batteryCapacity" min="500" max="2000" step="100" value="1000" oninput="updateSimulation()">
+                        <span class="slider-value" id="batteryCapacityValue">1000 kWh</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="panelCapacity">Paneel Vermogen:</label>
+                    <div>
+                        <input type="range" id="panelCapacity" min="250" max="1000" step="50" value="500" oninput="updateSimulation()">
+                        <span class="slider-value" id="panelCapacityValue">500 kW</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="demand">Huishoudelijke Vraag:</label>
+                    <div>
+                        <input type="range" id="demand" min="50" max="300" step="10" value="150" oninput="updateSimulation()">
+                        <span class="slider-value" id="demandValue">150 kW</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="initialBattery">Start Accu Niveau:</label>
+                    <div>
+                        <input type="range" id="initialBattery" min="0" max="100" step="5" value="50" oninput="updateSimulation()">
+                        <span class="slider-value" id="initialBatteryValue">50%</span>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button onclick="startSimulation()">▶️ Starten</button>
+                    <button class="secondary" onclick="stopSimulation()">⏹️ Stoppen</button>
+                    <button class="success" onclick="resetSimulation()">🔄 Reset</button>
+                </div>
+                
+                <div class="success-msg" id="successMsg">✅ Simulatie bijgewerkt!</div>
+            </div>
+            
+            <!-- Grafiek -->
+            <div class="chart-container">
+                <div class="chart-title">📊 24 Uur Simulatie</div>
+                <div id="mainChart" style="height: 400px;"></div>
+            </div>
+        </div>
+        
+        <div class="navigation">
+            <a href="index.html" class="nav-link">🏠 Home</a>
+            <a href="pse_price_forecast.html" class="nav-link">📈 PSE Forecast</a>
+            <a href="ems2.html" class="nav-link">⚡ EMS 2 (Weer)</a>
+            <a href="database_stats.html" class="nav-link">📊 Database</a>
+        </div>
+    </div>
+    
+    <script>
+        let simulationRunning = false;
+        let simulationData = [];
+        let currentTime = 0;
+        
+        const WEATHER_EFFECTS = {
+            sunny: 1.0,
+            cloudy: 0.6,
+            rainy: 0.3,
+            overcast: 0.2
+        };
+        
+        window.addEventListener('load', () => {
+            updateDateDisplay();
+            generateSimulationData();
+            updateDisplay();
+            updateCharts();
+            setInterval(updateDateDisplay, 1000);
+        });
+        
+        function updateSimulation() {
+            updateSliderValues();
+            generateSimulationData();
+            updateDisplay();
+            updateCharts();
+            showSuccessMsg();
+        }
+        
+        function updateSliderValues() {
+            document.getElementById('timeSpeedValue').textContent = 
+                document.getElementById('timeSpeed').value + 'x';
+            document.getElementById('batteryCapacityValue').textContent = 
+                document.getElementById('batteryCapacity').value + ' kWh';
+            document.getElementById('panelCapacityValue').textContent = 
+                document.getElementById('panelCapacity').value + ' kW';
+            document.getElementById('demandValue').textContent = 
+                document.getElementById('demand').value + ' kW';
+            document.getElementById('initialBatteryValue').textContent = 
+                document.getElementById('initialBattery').value + '%';
+        }
+        
+        function generateSimulationData() {
+            const weather = document.getElementById('weatherSelect').value;
+            const panelCapacity = parseInt(document.getElementById('panelCapacity').value);
+            const batteryCapacity = parseInt(document.getElementById('batteryCapacity').value);
+            const baseDemand = parseInt(document.getElementById('demand').value);
+            const initialBattery = parseInt(document.getElementById('initialBattery').value) / 100 * batteryCapacity;
+            
+            simulationData = [];
+            let batteryLevel = initialBattery;
+            const now = new Date();
+            
+            for (let hour = 0; hour < 24; hour++) {
+                const time = new Date(now);
+                time.setHours(now.getHours() + hour);
+                
+                const solarHours = Math.max(0, 24 - Math.abs(hour - 12) * 2.5);
+                const solarRaw = Math.max(0, Math.sin(solarHours / 24 * Math.PI) * panelCapacity);
+                const solar = solarRaw * WEATHER_EFFECTS[weather];
+                
+                const hourOfDay = time.getHours();
+                const demandVariation = Math.abs(Math.sin((hourOfDay - 6) / 12 * Math.PI)) * 50;
+                const demand = baseDemand + demandVariation;
+                
+                let charging = 0;
+                let discharging = 0;
+                
+                if (solar > demand && batteryLevel < batteryCapacity * 0.95) {
+                    charging = Math.min(solar - demand, 100);
+                    batteryLevel = Math.min(batteryCapacity, batteryLevel + charging);
+                } else if (solar < demand) {
+                    discharging = Math.min(demand - solar, 100);
+                    batteryLevel = Math.max(0, batteryLevel - discharging);
+                }
+                
+                simulationData.push({
+                    hour: hourOfDay,
+                    time: time,
+                    solar: parseFloat(solar.toFixed(1)),
+                    demand: parseFloat(demand.toFixed(1)),
+                    charging: parseFloat(charging.toFixed(1)),
+                    discharging: parseFloat(discharging.toFixed(1)),
+                    batteryLevel: parseFloat((batteryLevel / batteryCapacity * 100).toFixed(1))
+                });
+            }
+        }
+        
+        function updateDisplay() {
+            if (simulationData.length === 0) return;
+            const current = simulationData[currentTime % simulationData.length];
+            document.getElementById('solarOutput').textContent = current.solar.toFixed(1);
+            document.getElementById('batteryLevel').textContent = current.batteryLevel.toFixed(1);
+            document.getElementById('charging').textContent = current.charging.toFixed(1);
+            document.getElementById('discharging').textContent = current.discharging.toFixed(1);
+        }
+        
+        function updateCharts() {
+            if (simulationData.length === 0) return;
+            const hours = simulationData.map(d => d.hour + ':00');
+            const solarData = simulationData.map(d => d.solar);
+            const demandData = simulationData.map(d => d.demand);
+            const batteryData = simulationData.map(d => d.batteryLevel);
+            
+            const trace1 = {
+                x: hours, y: solarData, type: 'scatter', mode: 'lines+markers', name: 'Zonne-output',
+                line: { color: '#FDB913', width: 2 }, fill: 'tozeroy', fillcolor: 'rgba(253, 185, 19, 0.2)'
+            };
+            const trace2 = {
+                x: hours, y: demandData, type: 'scatter', mode: 'lines+markers', name: 'Vraag',
+                line: { color: '#E74C3C', width: 2 }
+            };
+            const trace3 = {
+                x: hours, y: batteryData, type: 'scatter', mode: 'lines+markers', name: 'Accu %', yaxis: 'y2',
+                line: { color: '#3498DB', width: 2 }, fill: 'tozeroy', fillcolor: 'rgba(52, 152, 219, 0.2)'
+            };
+            
+            const layout = {
+                title: 'EMS Simulatie - 24 Uur Overzicht',
+                xaxis: { title: 'Uur van de dag' },
+                yaxis: { title: 'Vermogen (kW)' },
+                yaxis2: { title: 'Accu Niveau (%)', overlaying: 'y', side: 'right', range: [0, 100] },
+                hovermode: 'x unified',
+                plot_bgcolor: '#fafafa',
+                font: { family: 'Segoe UI, sans-serif', size: 11 },
+                margin: { l: 70, r: 70, t: 50, b: 50 }
+            };
+            Plotly.newPlot('mainChart', [trace1, trace2, trace3], layout, { responsive: true });
+        }
+        
+        function startSimulation() {
+            simulationRunning = true;
+            const speed = parseInt(document.getElementById('timeSpeed').value);
+            const interval = setInterval(() => {
+                if (!simulationRunning) {
+                    clearInterval(interval);
+                    return;
+                }
+                currentTime += speed;
+                updateDisplay();
+            }, 500);
+        }
+        
+        function stopSimulation() {
+            simulationRunning = false;
+        }
+        
+        function resetSimulation() {
+            simulationRunning = false;
+            currentTime = 0;
+            generateSimulationData();
+            updateDisplay();
+            updateCharts();
+        }
+        
+        function updateDateDisplay() {
+            const formatter = new Intl.DateTimeFormat('nl-NL', {
+                weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'
+            });
+            document.getElementById('dateTimeBanner').textContent = 'Vandaag: ' + formatter.format(new Date());
+        }
+        
+        function showSuccessMsg() {
+            const msg = document.getElementById('successMsg');
+            msg.style.display = 'block';
+            setTimeout(() => { msg.style.display = 'none'; }, 2000);
+        }
+    </script>
+</body>
+</html>

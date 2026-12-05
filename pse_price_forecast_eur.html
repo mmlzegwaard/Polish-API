@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PSE Prijs Forecast (EUR)</title>
+    <script src="database.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 2rem;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        h1 {
+            color: #2E86AB;
+            font-size: 2rem;
+        }
+        .date-display {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #666;
+        }
+        .data-status {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .data-status.real {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .data-status.simulated {
+            background: repeating-linear-gradient(
+                45deg,
+                #000,
+                #000 10px,
+                #d32f2f 10px,
+                #d32f2f 20px
+            );
+            color: white;
+            border: 2px solid #d32f2f;
+        }
+        .back-btn {
+            display: inline-block;
+            background: #f0f0f0;
+            color: #333;
+            padding: 0.75rem 1.5rem;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+        .back-btn:hover {
+            background: #e0e0e0;
+        }
+        .chart-container {
+            margin: 2rem 0;
+            padding: 1rem;
+            background: #f9f9f9;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+        }
+        .chart-container.simulated {
+            border: 3px dashed #d32f2f;
+            background: repeating-linear-gradient(
+                45deg,
+                #f9f9f9,
+                #f9f9f9 20px,
+                rgba(211, 47, 47, 0.05) 20px,
+                rgba(211, 47, 47, 0.05) 40px
+            );
+        }
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: linear-gradient(135deg, #2E86AB 0%, #A23B72 100%);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .info-box {
+            background: #f5f5f5;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            border-left: 4px solid #2E86AB;
+        }
+        .info-box h3 {
+            color: #2E86AB;
+            margin-bottom: 0.5rem;
+        }
+        .info-box p {
+            color: #666;
+            line-height: 1.6;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: #f9f9f9;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+        .stat-card.simulated {
+            border: 2px dashed #d32f2f;
+            background: repeating-linear-gradient(
+                45deg,
+                #f9f9f9,
+                #f9f9f9 15px,
+                rgba(211, 47, 47, 0.05) 15px,
+                rgba(211, 47, 47, 0.05) 30px
+            );
+        }
+        .stat-card h4 {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+        .stat-card .value {
+            color: #2E86AB;
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #c33;
+        }
+        .footer {
+            text-align: center;
+            color: #999;
+            font-size: 0.9rem;
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e0e0e0;
+        }
+        .day-progressbar {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #f9f9f9;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+        }
+        .day-progressbar h4 {
+            color: #2E86AB;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            text-align: left;
+        }
+        .hours-container {
+            display: flex;
+            gap: 2px;
+            margin-bottom: 1rem;
+            background: white;
+            padding: 0.8rem;
+            border-radius: 8px;
+        }
+        .hour-block {
+            flex: 1;
+            height: 30px;
+            background: #e8e8e8;
+            border-radius: 4px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+        .hour-block:hover {
+            height: 40px;
+        }
+        .hour-block.past {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: bold;
+        }
+        .hour-block.current {
+            background: linear-gradient(135deg, #2E86AB 0%, #A23B72 100%);
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(46, 134, 171, 0.6);
+            height: 50px;
+            font-size: 0.75rem;
+        }
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            text-align: left;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        .progress-info strong {
+            color: #2E86AB;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <div>
+                    <h1>⚡ PSE Prijs Forecast (EUR)</h1>
+                    <div class="date-display" id="dateDisplay">-</div>
+                </div>
+                <div class="data-status" id="dataStatus">🔄 Laden...</div>
+            </div>
+            <a href="index.html" class="back-btn">← Terug naar Home</a>
+        </div>
+
+        <div class="info-box">
+            <h3>📊 Prijs Voorspelling (EUR)</h3>
+            <p>Bekijk de voorspelde elektriciteit prijzen in Euro's (EUR) voor de komende uren op de Polske elektriciteitsmarkt (RCE-PLN). Prijzen worden automatisch omgerekend van PLN naar EUR (wisselkoers: 1 EUR = 4,30 PLN). De gegevens worden regelmatig bijgewerkt.</p>
+        </div>
+
+        <div class="controls">
+            <button class="btn" onclick="loadForecastData()">🔄 Data Verversen</button>
+            <button class="btn" onclick="download24h()">📥 24h Download</button>
+            <button class="btn" onclick="download7d()">📥 7d Download</button>
+            <a href="pse_price_forecast.html" class="btn" style="text-decoration: none; display: inline-block;">🇵🇱 Naar PLN Versie</a>
+            <a href="tennet_generation.html" class="btn" style="text-decoration: none; display: inline-block;">⚡ Generation Mix</a>
+        </div>
+
+        <div id="errorContainer"></div>
+
+        <div class="stats">
+            <div class="stat-card" id="stat-current">
+                <h4>Huidige Prijs</h4>
+                <div class="value" id="currentPrice">-</div>
+            </div>
+            <div class="stat-card" id="stat-avg">
+                <h4>Gemiddelde (24h)</h4>
+                <div class="value" id="avgPrice24h">-</div>
+            </div>
+            <div class="stat-card" id="stat-peak">
+                <h4>Piek Prijs</h4>
+                <div class="value" id="peakPrice">-</div>
+            </div>
+            <div class="stat-card" id="stat-low">
+                <h4>Lage Prijs</h4>
+                <div class="value" id="lowPrice">-</div>
+            </div>
+        </div>
+
+        <div class="chart-container" id="chart-forecast">
+            <div id="forecastChart" style="width:100%;height:500px;"></div>
+        </div>
+
+        <div class="chart-container" id="chart-comparison">
+            <div id="comparisonChart" style="width:100%;height:400px;"></div>
+        </div>
+
+        <div class="day-progressbar">
+            <h4>🕐 Voortgang van vandaag (24-uurs)</h4>
+            <div class="hours-container" id="hoursContainer"></div>
+            <div class="progress-info">
+                <div><strong id="elapsedHours">0</strong> uren voorbij</div>
+                <div><strong id="remainingHours">24</strong> uren resterend</div>
+                <div><strong id="percentageProgress">0%</strong> gereed</div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Gegevens afkomstig van Polskie Sieci Elektroenergetyczne (PSE) • Laatst bijgewerkt: <span id="lastUpdate">-</span></p>
+        </div>
+    </div>
+
+    <script>
+        // PSE API endpoint
+        const PSE_API_URL = "https://api.raporty.pse.pl/api/rce-pln?$first=192&$orderby=dtime%20desc";
+        const EUR_EXCHANGE_RATE = 4.30; // 1 EUR = 4.30 PLN (wisselkoers)
+        let isSimulated = false; // Track if we're using simulated data
+
+        // Initialize hour blocks on page load
+        function initializeHourBlocks() {
+            const container = document.getElementById('hoursContainer');
+            container.innerHTML = '';
+            for (let i = 0; i < 24; i++) {
+                const block = document.createElement('div');
+                block.className = 'hour-block';
+                block.id = `hour-${i}`;
+                block.textContent = i;
+                block.title = `${i}:00 - ${i}:59`;
+                container.appendChild(block);
+            }
+        }
+
+        // Update hour blocks and progress
+        function updateProgressBar() {
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentMinute = now.getMinutes();
+            
+            for (let i = 0; i < 24; i++) {
+                const block = document.getElementById(`hour-${i}`);
+                block.className = 'hour-block';
+                
+                if (i < currentHour) {
+                    block.classList.add('past');
+                } else if (i === currentHour) {
+                    block.classList.add('current');
+                }
+            }
+            
+            // Update progress info
+            const totalMinutesElapsed = currentHour * 60 + currentMinute;
+            const percentage = Math.round((totalMinutesElapsed / (24 * 60)) * 100);
+            const remainingHours = 24 - currentHour - (currentMinute > 0 ? 1 : 0);
+            
+            document.getElementById('elapsedHours').textContent = currentHour;
+            document.getElementById('remainingHours').textContent = remainingHours;
+            document.getElementById('percentageProgress').textContent = percentage + '%';
+        }
+
+        // Update date display
+        function updateDateDisplay() {
+            const today = new Date();
+            const dayName = today.toLocaleDateString('nl-NL', { weekday: 'long' });
+            const date = today.toLocaleDateString('nl-NL', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            document.getElementById('dateDisplay').textContent = 
+                `${dayName.charAt(0).toUpperCase() + dayName.slice(1)}, ${date}`;
+        }
+
+        // Update data status indicator
+        function updateDataStatus(isReal) {
+            isSimulated = !isReal;
+            const statusEl = document.getElementById('dataStatus');
+            if (isReal) {
+                statusEl.className = 'data-status real';
+                statusEl.textContent = '✅ Echte PSE API Data';
+            } else {
+                statusEl.className = 'data-status simulated';
+                statusEl.textContent = '⚠️ GESIMULEERDE DATA';
+            }
+        }
+
+        // Apply simulated data styling
+        function applySimulatedStyling(isSimulated) {
+            const elements = [
+                'chart-forecast',
+                'chart-comparison',
+                'stat-current',
+                'stat-avg',
+                'stat-peak',
+                'stat-low'
+            ];
+            
+            elements.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    if (isSimulated) {
+                        el.classList.add('simulated');
+                    } else {
+                        el.classList.remove('simulated');
+                    }
+                }
+            });
+        }
+
+        // Laad echte PSE API data
+        async function loadForecastData() {
+            const errorContainer = document.getElementById('errorContainer');
+            const loadingDiv = document.getElementById('forecastChart');
+            
+            updateDateDisplay();
+            updateProgressBar();
+            errorContainer.innerHTML = '';
+            loadingDiv.innerHTML = '<div class="loading">⏳ Data aan het laden...</div>';
+            
+            try {
+                // Fetch data from PSE API
+                const response = await fetch(PSE_API_URL);
+                if (!response.ok) throw new Error(`API Error: ${response.status}`);
+                
+                const data = await response.json();
+                
+                if (!data.value || data.value.length === 0) {
+                    throw new Error('Geen data ontvangen van PSE API');
+                }
+
+                // Store data in database
+                if (energyDB) {
+                    await energyDB.addRecords(data.value);
+                    console.log('Data opgeslagen in database');
+                }
+
+                // Verwerk de data
+                const processedData = processRawData(data.value);
+                
+                // Update grafieken en statistieken
+                loadingDiv.innerHTML = '';
+                updateDataStatus(true); // Real data
+                applySimulatedStyling(false);
+                updateCharts(processedData);
+                updateStats(processedData.prices);
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleString('nl-NL');
+                
+            } catch (error) {
+                loadingDiv.innerHTML = '';
+                errorContainer.innerHTML = `<div class="error">❌ Fout bij laden van PSE API data: ${error.message}</div>`;
+                console.error('Error loading data:', error);
+                
+                // Fallback naar demo data
+                console.log('Fallback naar demo data...');
+                setTimeout(() => {
+                    updateDataStatus(false); // Simulated data
+                    applySimulatedStyling(true);
+                    const data = generateForecastData();
+                    updateCharts(data);
+                    updateStats(data.prices);
+                    document.getElementById('lastUpdate').textContent = new Date().toLocaleString('nl-NL');
+                }, 1000);
+            }
+        }
+
+        // Verwerk PSE API data en zet om naar EUR
+        function processRawData(rawData) {
+            // Sorteer op tijd (oplopend)
+            const sorted = rawData.sort((a, b) => 
+                new Date(a.dtime) - new Date(b.dtime)
+            );
+
+            const hours = [];
+            const prices = [];
+            const trend = [];
+            let previousPrice = null;
+
+            sorted.forEach((item, index) => {
+                const time = new Date(item.dtime);
+                // Toon datum + tijd
+                const dateTime = time.toLocaleDateString('nl-NL', { 
+                    day: '2-digit',
+                    month: '2-digit'
+                }) + ' ' + time.toLocaleTimeString('nl-NL', { 
+                    hour: '2-digit', 
+                    minute: '2-digit'
+                });
+                hours.push(dateTime);
+                
+                // Zet PLN om naar EUR
+                const pricePLN = parseFloat(item.rce_pln);
+                const priceEUR = parseFloat((pricePLN / EUR_EXCHANGE_RATE).toFixed(2));
+                prices.push(priceEUR);
+                
+                // Bereken trend (bewegend gemiddelde over 4 periodes)
+                if (index < 4) {
+                    trend.push(priceEUR);
+                } else {
+                    const avg = (prices.slice(index - 3, index + 1).reduce((a, b) => a + b, 0)) / 4;
+                    trend.push(parseFloat(avg.toFixed(2)));
+                }
+            });
+
+            return { hours, prices, trend };
+        }
+
+        // Fallback: Genereer demo data in EUR
+        function generateForecastData() {
+            const now = new Date();
+            const hours = [];
+            const prices = [];
+            const trend = [];
+            
+            for (let i = 0; i < 48; i++) {
+                const time = new Date(now.getTime() + i * 3600000);
+                // Toon datum + tijd
+                const dateTime = time.toLocaleDateString('nl-NL', { 
+                    day: '2-digit',
+                    month: '2-digit'
+                }) + ' ' + time.toLocaleTimeString('nl-NL', { 
+                    hour: '2-digit', 
+                    minute: '2-digit'
+                });
+                hours.push(dateTime);
+                
+                const basePrice = 250 / EUR_EXCHANGE_RATE;
+                const timeOfDay = (time.getHours() - 6) / 24;
+                const seasonalComponent = 100 / EUR_EXCHANGE_RATE * Math.sin(timeOfDay * Math.PI);
+                const randomNoise = (Math.random() - 0.5) * 50 / EUR_EXCHANGE_RATE;
+                const price = Math.max(100 / EUR_EXCHANGE_RATE, basePrice + seasonalComponent + randomNoise);
+                
+                prices.push(parseFloat(price.toFixed(2)));
+                trend.push(parseFloat((basePrice + seasonalComponent).toFixed(2)));
+            }
+            
+            return { hours, prices, trend };
+        }
+
+        // Update grafieken
+        function updateCharts(data) {
+            // Forecast grafiek
+            const trace1 = {
+                x: data.hours,
+                y: data.prices,
+                type: 'scatter',
+                mode: 'lines+markers',
+                name: 'Voorspelde Prijs',
+                line: { color: '#2E86AB', width: 2 },
+                marker: { size: 5 },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(46, 134, 171, 0.2)'
+            };
+
+            const trace2 = {
+                x: data.hours,
+                y: data.trend,
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Trend (MA4)',
+                line: { color: '#A23B72', width: 2, dash: 'dash' }
+            };
+
+            const layout1 = {
+                title: '48+ Uurs Prijs Forecast (EUR/MWh)',
+                xaxis: { 
+                    title: 'Datum en Tijd',
+                    tickangle: -45,
+                    tickfont: { size: 10 }
+                },
+                yaxis: { title: 'Prijs (EUR/MWh)' },
+                hovermode: 'x unified',
+                plot_bgcolor: '#f9f9f9',
+                margin: { b: 120, l: 60, r: 40, t: 60 }
+            };
+
+            Plotly.newPlot('forecastChart', [trace1, trace2], layout1, { responsive: true });
+
+            // Volatiliteit grafiek
+            const volatility = [];
+            for (let i = 1; i < data.prices.length; i++) {
+                volatility.push(Math.abs(data.prices[i] - data.prices[i-1]));
+            }
+
+            const trace3 = {
+                x: data.hours.slice(1),
+                y: volatility,
+                type: 'bar',
+                name: 'Prijsverandering',
+                marker: { 
+                    color: volatility.map(v => v > (10 / EUR_EXCHANGE_RATE) ? '#d9534f' : '#5cb85c')
+                }
+            };
+
+            const layout2 = {
+                title: 'Prijsvolatiliteit (Verandering per periode)',
+                xaxis: { 
+                    title: 'Datum en Tijd',
+                    tickangle: -45,
+                    tickfont: { size: 10 }
+                },
+                yaxis: { title: 'EUR/MWh' },
+                plot_bgcolor: '#f9f9f9',
+                margin: { b: 120, l: 60, r: 40, t: 60 }
+            };
+
+            Plotly.newPlot('comparisonChart', [trace3], layout2, { responsive: true });
+        }
+
+        // Update statistieken
+        function updateStats(prices) {
+            const current = prices[prices.length - 1] || 0;
+            const avg = (prices.reduce((a, b) => a + b, 0) / prices.length).toFixed(2);
+            const max = Math.max(...prices).toFixed(2);
+            const min = Math.min(...prices).toFixed(2);
+
+            document.getElementById('currentPrice').textContent = `€ ${current}`;
+            document.getElementById('avgPrice24h').textContent = `€ ${avg}`;
+            document.getElementById('peakPrice').textContent = `€ ${max}`;
+            document.getElementById('lowPrice').textContent = `€ ${min}`;
+        }
+
+        // Download functies
+        function download24h() {
+            downloadData('24h');
+        }
+
+        function download7d() {
+            downloadData('7d');
+        }
+
+        async function downloadData(period) {
+            try {
+                const response = await fetch(PSE_API_URL);
+                const data = await response.json();
+                const processed = processRawData(data.value);
+
+                let csv = 'Tijd,Prijs (PLN/MWh)\n';
+                processed.hours.forEach((hour, i) => {
+                    csv += `${hour},${processed.prices[i]}\n`;
+                });
+
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `pse-forecast-${period}-${new Date().toISOString().split('T')[0]}.csv`;
+                link.click();
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                alert('Fout bij downloaden: ' + error.message);
+            }
+        }
+
+        // Auto-refresh elke 15 minuten
+        window.addEventListener('load', () => {
+            initializeHourBlocks();
+            loadForecastData();
+            setInterval(() => {
+                updateProgressBar();
+            }, 1000);
+            setInterval(loadForecastData, 15 * 60 * 1000);
+        });
+    </script>
+</body>
+</html>
